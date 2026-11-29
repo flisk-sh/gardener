@@ -10,5 +10,52 @@
     "migrations-append-only": "block"
   },
   "status": "active",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "north_star_candidate": {
+    "metric": "share of grown towers whose every label is backed by the repo facts",
+    "state": "not-measured",
+    "declared": "2026-11-29",
+    "review_by": "2027-02-27",
+    "owner": "odykyi",
+    "promote_when": [
+      "the share can be read from real visitor towers without extra model calls",
+      "four weeks of towers exist",
+      "a baseline (an unchecked model answer for the same repos) can be measured the same way"
+    ]
+  },
+  "brief": {
+    "result": "docs/brief.json",
+    "max_age_days": 90,
+    "what": {
+      "answer": "draws a dependency tower meme for any GitHub repo",
+      "metric": "seconds to a finished sample tower",
+      "target": 2,
+      "better": "lower"
+    },
+    "who": {
+      "answer": "developers who want a funny picture of their dependencies",
+      "metric": "visitors in the last 30 days",
+      "target": 50
+    },
+    "why": {
+      "answer": "everything stands on one tiny thing and people share it",
+      "metric": "pages viewed per visit",
+      "target": 3
+    },
+    "how": {
+      "answer": "facts counted by code, labels from the Wolf model and checked",
+      "metric": "tests passing in CI",
+      "target": 100
+    },
+    "where": {
+      "answer": "found at gardener.flisk.si and pasted into READMEs",
+      "metric": "visitors not arriving direct in 30 days",
+      "target": 10
+    },
+    "when": {
+      "answer": "each time someone wants to show off a repo",
+      "metric": "visits per visitor",
+      "target": 2
+    }
+  }
 }

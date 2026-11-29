@@ -1,0 +1,14 @@
+{
+  "value": 0.049,
+  "unit": "s to a finished sample tower (median of 5)",
+  "tries": [
+    0.03,
+    0.047,
+    0.049,
+    0.06,
+    0.25
+  ],
+  "bytes": 95395,
+  "measuredAt": "2026-11-29T20:42:10.384Z",
+  "run": "local"
+}
