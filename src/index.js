@@ -178,6 +178,15 @@ const app = {
       return new Response(renderTower(tower), { headers: SVG });
     }
 
+    // gardener.flisk.si/<any GitHub address> (github.com/o/r, https://www.github.com/o/r.git/tree/main, ...) -> 301 to /o/r (keeps .svg/.json).
+    const addr = get && url.pathname.match(/^\/(?:https?:\/{1,2})?(?:www\.)?github\.com\/(.+)$/i);
+    if (addr) {
+      const ext = addr[1].match(/^[^/]+\/[^/]+?\.(svg|json)(?:\/|$)/)?.[1];
+      const repo = parseRepoInput(ext ? addr[1].replace(new RegExp(`\\.${ext}(?=/|$)`), '') : addr[1]);
+      if (repo) return new Response(null, { status: 301, headers: { location: `/${repo}${ext ? '.' + ext : ''}${url.search}`, 'cache-control': 'public, max-age=86400' } });
+      return text('not a GitHub repo address: use github.com/owner/repo', 404);
+    }
+
     const m = url.pathname.match(/^\/([^/]+)\/([^/]+?)(?:\.(svg|json))?$/);
     if (!m || !get || url.pathname.startsWith('/.well-known/')) {
       const accept = request.headers.get('accept') || '';

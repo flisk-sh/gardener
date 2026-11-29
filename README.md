@@ -9,7 +9,7 @@ repo --(code)--> facts --(Wolf)--> labels JSON --(code: checked)--> SVG
 - `src/github.js`: counts the facts from GitHub (file tree, tests, patches, generated files, native code, workspace groups, pinned versions, README). No model.
 - `src/wolf.js`: asks Wolf for the labels (two worked examples, one JSON object back) and **checks** the answer. A number that is not in the facts is dropped, a drawing the facts do not back is dropped (`shark` needs a database in the README, `tape` needs `patches/`, and so on), a caption copied from the prompt is dropped, and `^`/`~` ranges are not called pins. Whatever is dropped falls back to plain facts, so a dead model still gives a tower.
 - `src/tower.js`: the drawing. Pure code, seeded: the same repo always wobbles the same.
-- `src/index.js`: the Worker. `/` home, `/check?repo=` form, `/<owner>/<repo>` page, `/<owner>/<repo>.svg` the tower, `/<owner>/<repo>.json` the labels and what was dropped, `/sample.svg`, `POST /render` (a tower JSON in, SVG out).
+- `src/index.js`: the Worker. `/` home, `/check?repo=` form, `/<owner>/<repo>` page (a full GitHub address after the prefix works too: `/github.com/<owner>/<repo>`, `/https://github.com/<owner>/<repo>.git`, `.../tree/main` all 301 to `/<owner>/<repo>`), `/<owner>/<repo>.svg` the tower, `/<owner>/<repo>.json` the labels and what was dropped, `/sample.svg`, `POST /render` (a tower JSON in, SVG out).
 
 ## Growing takes up to 30 seconds
 
