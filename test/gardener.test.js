@@ -80,6 +80,10 @@ test('home, check, repo page, static files', async () => {
   expect(page).toContain('Dependency tower of o/r');
   expect((await worker.fetch(new Request('https://g.example/sample.svg'), {})).headers.get('content-type')).toContain('svg');
   expect((await worker.fetch(new Request('https://g.example/icon.svg'), {})).status).toBe(200);
+  const favicon = await worker.fetch(new Request('https://g.example/favicon.ico'), {});
+  expect(favicon.status).toBe(308);
+  expect(favicon.headers.get('location')).toBe('/icon.svg');
+  expect(favicon.headers.get('cache-control')).toBe('public, max-age=86400');
   expect((await worker.fetch(new Request('https://g.example/robots.txt'), {})).status).toBe(200);
   expect((await worker.fetch(new Request('https://g.example/nope'), {})).status).toBe(404);
 });
