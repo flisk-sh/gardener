@@ -10,6 +10,7 @@ const CSS = `
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#eceae4;--muted:#a29f97;--line:#272a31;--card:#16181d;--accent:#5ee0a0}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-underline-offset:3px}.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:10px 14px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;font-weight:700}.skip-link:focus{left:12px;top:12px;outline:2px solid var(--accent);outline-offset:2px}
 .stage{position:relative;overflow:hidden;background:#07080c;color:#f4f3ef;--fg:#f4f3ef;--muted:#b0afba;--line:#262833;--card:#11131a;--accent:#5ee0a0}
 .stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(60% 65% at 50% 38%,#000,transparent 75%);mask-image:radial-gradient(60% 65% at 50% 38%,#000,transparent 75%)}
 .stage::after{content:"";position:absolute;inset:-10%;background:radial-gradient(38% 32% at 22% 18%,rgba(94,224,160,.30),transparent 70%),radial-gradient(32% 30% at 82% 30%,rgba(31,157,107,.28),transparent 70%),radial-gradient(40% 36% at 55% 95%,rgba(91,124,255,.22),transparent 70%);pointer-events:none}
@@ -67,13 +68,12 @@ const T = {
     desc: 'Paste a GitHub repo. Gardener grows its dependency tower: the facts are counted from the repo, the words are written by the Wolf model, and the drawing is code.',
     title: 'Gardener: grow a dependency tower from any repo',
     h1: 'Grow a dependency tower from any repo',
-    lede: 'Paste a GitHub repo. Gardener counts its parts, asks the Wolf model to label the tower, and draws the meme: everything that holds everything up, and the one thing that is holding on by a thread.',
+    lede: 'Paste a GitHub repo. Gardener draws a meme tower of everything it depends on, and marks the one part holding on by a thread.',
     repoLabel: 'GitHub repository',
     grow: 'Grow tower',
     reassure: 'No sign-up · Public repos · Same repo, same tower',
     sampleAlt: 'Sample tower of the t3code repo',
-    stats: ['repo in, one SVG out, works in any README', "numbers the model may invent: each must be in the repo's facts", 'to grow a new tower, then it is cached', 'before the same repo is grown again'],
-    days: '7 days',
+    stats: ['repo in, one SVG out, works in any README', "numbers the model may invent: each must be in the repo's facts", 'to grow a new tower, then it is cached'],
     how: 'How it works',
     h2: 'Code counts. Wolf writes. Code draws.',
     th: ['Step', 'Who', 'What'],
@@ -106,13 +106,12 @@ const T = {
     desc: 'Indsæt et GitHub-repo. Gardener dyrker dets afhængighedstårn: fakta tælles op fra repoet, ordene skrives af Wolf-modellen, og tegningen er kode.',
     title: 'Gardener: dyrk et afhængighedstårn fra ethvert repo',
     h1: 'Dyrk et afhængighedstårn fra ethvert repo',
-    lede: 'Indsæt et GitHub-repo. Gardener tæller dets dele, beder Wolf-modellen sætte etiketter på tårnet og tegner mem’et: alt det, der holder alt andet oppe, og den ene ting, der hænger i en tråd.',
+    lede: 'Indsæt et GitHub-repo. Gardener tegner et mem-tårn af alt, det afhænger af, og markerer den ene del, der hænger i en tråd.',
     repoLabel: 'GitHub-repo',
     grow: 'Dyrk tårn',
     reassure: 'Ingen tilmelding · Offentlige repos · Samme repo, samme tårn',
     sampleAlt: 'Eksempel på et tårn for t3code-repoet',
-    stats: ['repo ind, én SVG ud, virker i enhver README', 'tal, som modellen må opfinde: hvert tal skal stå i repoets fakta', 'om at dyrke et nyt tårn, derefter ligger det i cachen', 'før samme repo dyrkes igen'],
-    days: '7 dage',
+    stats: ['repo ind, én SVG ud, virker i enhver README', 'tal, som modellen må opfinde: hvert tal skal stå i repoets fakta', 'om at dyrke et nyt tårn, derefter ligger det i cachen'],
     how: 'Sådan virker det',
     h2: 'Kode tæller. Wolf skriver. Kode tegner.',
     th: ['Trin', 'Hvem', 'Hvad'],
@@ -164,8 +163,9 @@ function layout({ title, origin, body, path = '/', lang = 'en' }) {
 <meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="light dark">${!home ? '<meta name="robots" content="noindex,nofollow">' : ''}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Gardener"><meta property="og:locale" content="${lang === 'da' ? 'da_DK' : 'en_US'}"><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(c.desc)}"><meta property="og:url" content="${esc(origin + own)}">
-<style>${CSS}</style><script src="https://flisk.si/assets/bar.js" defer></script></head><body>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Gardener"><meta property="og:locale" content="${lang === 'da' ? 'da_DK' : 'en_US'}"><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(c.desc)}"><meta property="og:url" content="${esc(origin + own)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(origin)}/og.png">
+<style>${CSS}</style><script defer data-domain="gardener.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Gardener" data-icon="gardener" data-accent="#1f9d6b" data-text="Turn any GitHub repo into a tower you can grow." defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
 <header class="top stage"><nav class="wrap" aria-label="Site"><a href="${homeOf(lang)}"><img src="/icon.svg" alt="" width="26" height="26">Gardener</a><a href="https://flisk.sh">Flisk</a>${pill(lang, path)}</nav></header>
 ${body}
 <footer><div class="wrap">${c.footer({ src: '<a href="https://github.com/flisk-sh/gardener">' + c.openSource + '</a>', flisk: '<a href="https://flisk.sh">Flisk</a>' })}</div></footer>
@@ -185,19 +185,31 @@ export function page(origin, { error = '', value = '', lang: l = 'en' } = {}) {
     title: c.title,
     origin,
     lang,
-    body: `<main><section class="hero stage"><div class="wrap">
+    body: `<main id="main"><section class="hero stage"><div class="wrap">
 <h1 class="grad">${c.h1}</h1>
 <p class="lede">${c.lede}</p>
 ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}${form(lang, value)}
 <p class="reassure"><b>●</b> ${c.reassure}</p>
 <div class="shot"><img src="/sample.svg" alt="${esc(c.sampleAlt)}" width="1080" height="1370"></div>
-<div class="stats"><div><b>1</b><span>${c.stats[0]}</span></div><div><b>0</b><span>${c.stats[1]}</span></div><div><b>~30 s</b><span>${c.stats[2]}</span></div><div><b>${c.days}</b><span>${c.stats[3]}</span></div></div>
+<div class="stats"><div><b>1</b><span>${c.stats[0]}</span></div><div><b>0</b><span>${c.stats[1]}</span></div><div><b>~30 s</b><span>${c.stats[2]}</span></div></div>
 </div></section>
 <div class="wrap"><p class="kick">${c.how}</p><h2>${c.h2}</h2>
 <table><thead><tr><th>${c.th[0]}</th><th>${c.th[1]}</th><th>${c.th[2]}</th></tr></thead><tbody>
 ${c.rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('\n')}</tbody></table>
 <p class="kick">${c.orType}</p><h2>${c.oneUrl}</h2>
 <pre>https://gardener.flisk.si/owner/repo.svg</pre></div></main>`,
+  });
+}
+
+export function notFoundPage(origin, path) {
+  return layout({
+    title: 'Page not found · Gardener',
+    origin,
+    path,
+    body: `<main id="main"><section class="hero stage"><div class="wrap">
+<h1 class="grad">Page not found</h1>
+<a class="btn" href="/">Back to Gardener</a>
+</div></section></main>`,
   });
 }
 
@@ -212,7 +224,7 @@ export function resultPage(origin, repo, version = '', l = 'en') {
     origin,
     lang,
     path: `/${repo}`,
-    body: `<main><section class="hero stage"><div class="wrap">
+    body: `<main id="main"><section class="hero stage"><div class="wrap">
 <h1 class="grad">${esc(repo)}</h1>
 <p class="lede" id="lede">${c.growing}</p>
 <p id="err" class="error" role="alert" hidden>${esc(c.failed(repo))}</p>

@@ -1,0 +1,38 @@
+{
+  "what": {
+    "value": 0.049,
+    "unit": "s to a sample tower",
+    "measuredAt": "2026-11-29",
+    "source": "bench/brief-what.json"
+  },
+  "who": {
+    "value": 14,
+    "unit": "visitors",
+    "measuredAt": "2026-11-29",
+    "source": "docs/brief-sources.md"
+  },
+  "why": {
+    "value": 1.88,
+    "unit": "pages per visit",
+    "measuredAt": "2026-11-29",
+    "source": "docs/brief-sources.md"
+  },
+  "how": {
+    "value": 85,
+    "unit": "tests",
+    "measuredAt": "2026-11-29",
+    "source": "https://github.com/flisk-sh/gardener/actions/runs/46306733719"
+  },
+  "where": {
+    "value": 3,
+    "unit": "visitors not from Direct",
+    "measuredAt": "2026-11-29",
+    "source": "docs/brief-sources.md"
+  },
+  "when": {
+    "value": 1.21,
+    "unit": "visits per visitor",
+    "measuredAt": "2026-11-29",
+    "source": "docs/brief-sources.md"
+  }
+}

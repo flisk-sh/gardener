@@ -1,9 +1,13 @@
+import { traced } from './trace.js';
 import { loadFacts, validRepo } from './github.js';
 import { askWolf, buildMessages, fallbackTower, mergeTower, parseTower } from './wolf.js';
 import { renderTower } from './tower.js';
 import { parseRepoInput } from './repo-input.js';
-import { ICON, copy, page, resultPage } from './page.js';
+import { ICON, copy, notFoundPage, page, resultPage } from './page.js';
 import SAMPLE from './sample.js';
+import { withSecurityHeaders } from './security-headers.js';
+import { OG_PNG } from './og.js';
+import { appleTouchIcon } from './apple-touch-icon.js';
 
 // Bump when the prompt or the drawing changes: it is part of the cache key, so old towers are not served for a week.
 export const VERSION = 'v15';
@@ -44,15 +48,32 @@ const safe = async (fn, fallback = null) => {
   }
 };
 
+// ---- per-data-center scratch values in the Cache API: free and unmetered, unlike KV (1,000 writes a day for the whole account).
+// A value lives in one Cloudflare location only, so it suits what may be approximate: one visitor's hourly count (a visitor stays on
+// one location) and the "growing" marker. The global daily caps stay in KV, where they must be exact.
+const localMemory = new Map();
+export const _clearLocal = () => localMemory.clear();
+const localUrl = (key) => `https://gardener.local/${encodeURIComponent(key)}`;
+async function localGet(key) {
+  const cache = globalThis.caches?.default;
+  if (!cache) return localMemory.get(key) ?? null;
+  return safe(async () => { const r = await cache.match(localUrl(key)); return r ? r.text() : null; }, null);
+}
+async function localPut(key, value, ttl) {
+  const cache = globalThis.caches?.default;
+  if (!cache) return void localMemory.set(key, value);
+  await safe(() => cache.put(localUrl(key), new Response(value, { headers: { 'cache-control': `max-age=${ttl}` } })));
+}
+
 // ---- limits: the model is the expensive part, so it is capped per day and per visitor. Over a cap the tower is still drawn, from facts only.
 async function allowModel(env, ip) {
   if (!env.KV) return true;
   const now = new Date().toISOString();
   const dailyKey = `cap:${now.slice(0, 10)}`;
   const ipKey = `ip:${ip}:${now.slice(0, 13)}`;
-  const [d, i] = await Promise.all([safe(() => env.KV.get(dailyKey)), safe(() => env.KV.get(ipKey))]);
-  if (Number(d || 0) >= Number(env.DAILY_MODEL_CAP ?? 200) || Number(i || 0) >= Number(env.IP_HOURLY ?? 6)) return false;
-  await Promise.all([safe(() => env.KV.put(dailyKey, String(Number(d || 0) + 1), { expirationTtl: 172800 })), safe(() => env.KV.put(ipKey, String(Number(i || 0) + 1), { expirationTtl: 7200 }))]);
+  const [d, i] = await Promise.all([safe(() => env.KV.get(dailyKey)), localGet(ipKey)]);
+  if (Number(d || 0) >= Number(env.DAILY_MODEL_CAP ?? 6) || Number(i || 0) >= Number(env.IP_HOURLY ?? 3)) return false;
+  await Promise.all([safe(() => env.KV.put(dailyKey, String(Number(d || 0) + 1), { expirationTtl: 172800 })), localPut(ipKey, String(Number(i || 0) + 1), 3600)]);
   return true;
 }
 
@@ -108,12 +129,24 @@ const svgResponse = (entry) => new Response(entry.svg, { headers: { ...SVG, 'cac
 const text = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
+async function cachedHome(request, body) {
+  const bytes = new TextEncoder().encode(body);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const tag = '"' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') + '"';
+  const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', etag: tag };
+  const tags = (request.headers.get('if-none-match') ?? '').split(',');
+  if (tags.some((value) => value.trim() === '*' || value.trim().replace(/^W\//, '') === tag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(request.method === 'HEAD' ? null : bytes, { headers });
+}
+
 // Every /<owner>/<repo> is a valid URL, so the space is endless: crawlers get the home page only (the same lesson as tools.flisk.si, where GPTBot
 // followed endless filter links and used up the account's Workers Free limit).
 export const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /da/$\nDisallow: /\n\nSitemap: https://gardener.flisk.si/sitemap.xml\n';
 export const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + ['/', '/da/'].map((p) => `<url><loc>https://gardener.flisk.si${p}</loc><xhtml:link rel="alternate" hreflang="en" href="https://gardener.flisk.si/"/><xhtml:link rel="alternate" hreflang="da" href="https://gardener.flisk.si/da/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://gardener.flisk.si/"/></url>`).join('') + '</urlset>\n';
 
-export default {
+const app = {
   async fetch(request, env = {}, ctx = { waitUntil() {} }) {
     const url = new URL(request.url);
     const origin = env.PUBLIC_ORIGIN || url.origin;
@@ -121,12 +154,15 @@ export default {
     const get = request.method === 'GET' || request.method === 'HEAD';
 
     if (url.pathname === '/ready') return text('ok');
-    if (url.pathname === '/' && get) return html(page(origin));
+    if (url.pathname === '/' && get) return cachedHome(request, page(origin));
     if (url.pathname === '/da' && get) return new Response(null, { status: 301, headers: { location: '/da/' } });
-    if (url.pathname === '/da/' && get) return html(page(origin, { lang: 'da' }));
-    if (url.pathname === '/robots.txt') return text(ROBOTS);
+    if (url.pathname === '/da/' && get) return cachedHome(request, page(origin, { lang: 'da' }));
+    if (url.pathname === '/llms.txt') return new Response('# Gardener\n\n> Render a GitHub repository as a visual tower.\n\n## Links\n- [Gardener](https://gardener.flisk.si/)\n- [Source](https://github.com/flisk-sh/gardener)\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+    if (url.pathname === '/robots.txt') return new Response(ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/sitemap.xml') return new Response(SITEMAP, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     if (url.pathname === '/icon.svg') return new Response(ICON, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
+    if (url.pathname === '/og.png') return new Response(OG_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
+    if (url.pathname === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
     if (url.pathname === '/sample.svg') return new Response(SAMPLE, { headers: { ...SVG, 'cache-control': 'public, max-age=86400' } });
 
     if ((url.pathname === '/check' || url.pathname === '/da/check') && get) {
@@ -152,8 +188,29 @@ export default {
       return new Response(renderTower(tower), { headers: SVG });
     }
 
+    // gardener.flisk.si/<any GitHub address> (github.com/o/r, https://www.github.com/o/r.git/tree/main, ...) -> 301 to /o/r (keeps .svg/.json).
+    const addr = get && url.pathname.match(/^\/(?:https?:\/{1,2})?(?:www\.)?github\.com\/(.+)$/i);
+    if (addr) {
+      const ext = addr[1].match(/^[^/]+\/[^/]+?\.(svg|json)(?:\/|$)/)?.[1];
+      const repo = parseRepoInput(ext ? addr[1].replace(new RegExp(`\\.${ext}(?=/|$)`), '') : addr[1]);
+      if (repo) return new Response(null, { status: 301, headers: { location: `/${repo}${ext ? '.' + ext : ''}${url.search}`, 'cache-control': 'public, max-age=86400' } });
+      return text('not a GitHub repo address: use github.com/owner/repo', 404);
+    }
+
     const m = url.pathname.match(/^\/([^/]+)\/([^/]+?)(?:\.(svg|json))?$/);
-    if (!m || !get) return text('not found', 404);
+    if (!m || !get || url.pathname.startsWith('/.well-known/')) {
+      const accept = request.headers.get('accept') || '';
+      const acceptsHtml = accept.split(',').some((range) => {
+        const [type, ...params] = range.toLowerCase().split(';').map((part) => part.trim());
+        return type === 'text/html' && !params.some((param) => /^q\s*=\s*0(?:\.0*)?$/.test(param));
+      });
+      const head = request.method === 'HEAD';
+      const response = get && acceptsHtml
+        ? html(head ? null : notFoundPage(origin, url.pathname), 404)
+        : text(head ? null : 'not found', 404);
+      response.headers.set('vary', 'Accept');
+      return response;
+    }
     const [, owner, repo, ext] = m;
     if (!validRepo(owner, repo)) return text('not a GitHub repo name', 400);
     const full = `${owner}/${repo}`;
@@ -175,8 +232,8 @@ export default {
     const wait = url.searchParams.get('wait') === '1' || !env.KV;
     if (!wait) {
       const pendingKey = `pending:${VERSION}:${full.toLowerCase()}`;
-      if (!(await safe(() => env.KV.get(pendingKey)))) {
-        await safe(() => env.KV.put(pendingKey, '1', { expirationTtl: 120 }));
+      if (!(await localGet(pendingKey))) {
+        await localPut(pendingKey, '1', 120);
         ctx.waitUntil(grow(owner, repo, env, { ip }).catch(() => {}));
       }
       return new Response(placeholder(full), { headers: { ...SVG, 'cache-control': 'public, max-age=20' } });
@@ -186,3 +243,6 @@ export default {
     return svgResponse(grown.entry);
   },
 };
+
+// Every response of this Worker carries the baseline security headers (see security-headers.js).
+export default { fetch: traced(async (...args) => withSecurityHeaders(await app.fetch(...args))) };

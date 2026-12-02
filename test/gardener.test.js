@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'bun:test';
-import worker, { _clearMemory } from '../src/index.js';
+import worker, { _clearLocal, _clearMemory } from '../src/index.js';
 import { loadFacts } from '../src/github.js';
 import { fallbackTower, mergeTower, parseTower, supported } from '../src/wolf.js';
 import { renderTower } from '../src/tower.js';
@@ -39,6 +39,7 @@ const fakeKv = () => {
 };
 beforeEach(() => {
   _clearMemory();
+  _clearLocal();
   githubCalls = 0;
 });
 
@@ -139,6 +140,21 @@ test('over the daily cap the tower is still drawn, from facts only, without call
     expect(res.status).toBe(200);
     expect(res.headers.get('x-gardener-source')).toBe('facts-only');
     expect(modelCalls).toBe(0);
+  });
+});
+
+test('growing a tower writes KV only for the two daily counters and the tower (free plan: 1,000 writes a day)', async () => {
+  await withGithub(async () => {
+    const kv = fakeKv();
+    const puts = [];
+    const put = kv.put;
+    kv.put = async (k, v, o) => { puts.push(k); return put(k, v, o); };
+    const waits = [];
+    const env = { KV: kv, AI: { run: async () => ({ response: MODEL_ANSWER }) } };
+    // A README <img>: the placeholder, then the tower grows in the background.
+    await worker.fetch(new Request('https://g.example/o/r.svg', { headers: { 'cf-connecting-ip': '1.2.3.4' } }), env, { waitUntil: (p) => waits.push(p) });
+    await Promise.all(waits);
+    expect(puts.map((k) => k.split(':')[0]).sort()).toEqual(['cap', 'gen', 'tower']);
   });
 });
 
@@ -477,4 +493,38 @@ test('fact-backed drawings: bird for a host, ghost for a side language, shark fo
   const kinds = t.insets.map((i) => i.kind);
   expect(kinds).toEqual(expect.arrayContaining(['ghost', 'bird', 'shark']));
   expect(t.insets.find((i) => i.kind === 'bird').caption).toBe('DEPLOY WAITS ON RENDER');
+});
+
+test('the page loads Flisk Analytics in <head>', async () => {
+  const html = await (await worker.fetch(new Request('https://gardener.test/'), {})).text();
+  const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
+  expect(head).toContain('<script defer data-domain="gardener.flisk.si" src="https://flisk.sh/a.js"></script>');
+});
+
+test('an unknown browser page keeps the shared header and offers a way home', async () => {
+  const response = await worker.fetch(new Request('https://g.example/nope', {
+    headers: { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+  }));
+  expect(response.status).toBe(404);
+  expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+  expect(response.headers.get('vary')).toBe('Accept');
+  const body = await response.text();
+  expect(body).toContain('<header class="top stage">');
+  expect(body).toContain('href="/">Back to Gardener</a>');
+});
+
+test('unknown paths still return plain errors when HTML is not accepted', async () => {
+  for (const accept of ['application/json', '*/*', 'text/html;q=0,*/*;q=0.8']) {
+    const response = await worker.fetch(new Request('https://g.example/nope', { headers: { accept } }));
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(await response.text()).toBe('not found');
+  }
+});
+
+test('the home page lead is short and plain', async () => {
+  const { page } = await import('../src/page.js');
+  const html = page('https://gardener.flisk.si');
+  const lead = /<p class="lede">([^<]+)<\/p>/.exec(html)[1];
+  expect(lead.split(/\s+/).length).toBeLessThanOrEqual(32);
 });
