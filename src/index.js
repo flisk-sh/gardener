@@ -3,7 +3,7 @@ import { loadFacts, validRepo } from './github.js';
 import { askWolf, buildMessages, fallbackTower, mergeTower, parseTower } from './wolf.js';
 import { renderTower } from './tower.js';
 import { parseRepoInput } from './repo-input.js';
-import { ICON, notFoundPage, page, resultPage } from './page.js';
+import { ICON, copy, notFoundPage, page, resultPage } from './page.js';
 import SAMPLE from './sample.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { OG_PNG } from './og.js';
@@ -143,8 +143,8 @@ async function cachedHome(request, body) {
 
 // Every /<owner>/<repo> is a valid URL, so the space is endless: crawlers get the home page only (the same lesson as tools.flisk.si, where GPTBot
 // followed endless filter links and used up the account's Workers Free limit).
-export const ROBOTS = 'User-agent: *\nAllow: /$\nDisallow: /\n\nSitemap: https://gardener.flisk.si/sitemap.xml\n';
-export const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://gardener.flisk.si/</loc></url></urlset>\n';
+export const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /da/$\nDisallow: /\n\nSitemap: https://gardener.flisk.si/sitemap.xml\n';
+export const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + ['/', '/da/'].map((p) => `<url><loc>https://gardener.flisk.si${p}</loc><xhtml:link rel="alternate" hreflang="en" href="https://gardener.flisk.si/"/><xhtml:link rel="alternate" hreflang="da" href="https://gardener.flisk.si/da/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://gardener.flisk.si/"/></url>`).join('') + '</urlset>\n';
 
 const app = {
   async fetch(request, env = {}, ctx = { waitUntil() {} }) {
@@ -155,6 +155,8 @@ const app = {
 
     if (url.pathname === '/ready') return text('ok');
     if (url.pathname === '/' && get) return cachedHome(request, page(origin));
+    if (url.pathname === '/da' && get) return new Response(null, { status: 301, headers: { location: '/da/' } });
+    if (url.pathname === '/da/' && get) return cachedHome(request, page(origin, { lang: 'da' }));
     if (url.pathname === '/llms.txt') return new Response('# Gardener\n\n> Render a GitHub repository as a visual tower.\n\n## Links\n- [Gardener](https://gardener.flisk.si/)\n- [Source](https://github.com/flisk-sh/gardener)\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/robots.txt') return new Response(ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/sitemap.xml') return new Response(SITEMAP, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
@@ -163,11 +165,19 @@ const app = {
     if (url.pathname === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
     if (url.pathname === '/sample.svg') return new Response(SAMPLE, { headers: { ...SVG, 'cache-control': 'public, max-age=86400' } });
 
-    if (url.pathname === '/check' && get) {
+    if ((url.pathname === '/check' || url.pathname === '/da/check') && get) {
+      const lang = url.pathname.startsWith('/da/') ? 'da' : 'en';
       const raw = url.searchParams.get('repo') || '';
       const repo = parseRepoInput(raw);
-      if (!repo) return html(page(origin, { error: 'Enter a GitHub repo like owner/repo or paste its URL.', value: raw.slice(0, 200) }), 400);
-      return new Response(null, { status: 302, headers: { location: `/${repo}`, 'cache-control': 'no-store' } });
+      if (!repo) return html(page(origin, { error: copy(lang).badRepo, value: raw.slice(0, 200), lang }), 400);
+      return new Response(null, { status: 302, headers: { location: `${lang === 'da' ? '/da' : ''}/${repo}`, 'cache-control': 'no-store' } });
+    }
+
+    // /da/<owner>/<repo> is the Danish repo page. The tower itself (.svg, .json) is the same for every language, so only the page differs.
+    const dm = url.pathname.match(/^\/da\/([^/]+)\/([^/.]+(?:\.[^/.]+)*?)$/);
+    if (dm && get && !/\.(svg|json)$/.test(dm[2])) {
+      if (!validRepo(dm[1], dm[2])) return text('not a GitHub repo name', 400);
+      return html(resultPage(origin, `${dm[1]}/${dm[2]}`, VERSION, 'da'));
     }
 
     if (url.pathname === '/render' && request.method === 'POST') {

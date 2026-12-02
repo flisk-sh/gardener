@@ -47,50 +47,156 @@ footer{margin-top:96px;border-top:1px solid var(--line);padding:26px 0 44px;colo
 @media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.stats div{padding:18px 12px 20px 0}.stats div+div{padding-left:12px}.stats div:nth-child(3){padding-left:0;border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}form.repo{flex-direction:column}}
 .grow{padding:72px 16px;text-align:center;color:#444;font-size:17px}.grow i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#1f9d6b;margin:0 4px;animation:pulse 1.2s infinite ease-in-out}.grow i:nth-child(2){animation-delay:.2s}.grow i:nth-child(3){animation-delay:.4s}@keyframes pulse{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
 .meta{margin:14px 0 0;font-size:13px;color:var(--muted)}.meta b{color:var(--accent)}
+.lang{position:relative;margin-left:auto}header.top{position:relative;z-index:5;overflow:visible}header.top .wrap a:nth-child(2){margin-left:0}
+.lang summary{list-style:none;cursor:pointer;display:inline-flex;gap:.5rem;align-items:center;white-space:nowrap;flex:none;font-size:13px;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.05);padding:5px 14px}
+.lang summary::-webkit-details-marker{display:none}.lang svg{flex:none}
+.lang-menu{position:absolute;right:0;top:calc(100% + 6px);width:11rem;background:#11131a;border:1px solid #262833;border-radius:12px;padding:6px;z-index:5;display:flex;flex-direction:column}
+header.top .lang-menu a{color:#f4f3ef;padding:8px 10px;border-radius:8px;font-size:14px;font-weight:400}header.top .lang-menu a:hover{background:rgba(255,255,255,.08)}
+header.top .lang-menu a[aria-current]{color:#5ee0a0}header.top .lang-menu a[aria-current]::after{content:" \\2713"}
 `;
 
 const EXAMPLES = ['pingdotgg/t3code', 'flisk-sh/flisk', 'flisk-sh/readme-diagram'];
-const DESC = 'Paste a GitHub repo. Gardener grows its dependency tower: the facts are counted from the repo, the words are written by the Wolf model, and the drawing is code.';
 
-function layout({ title, origin, body, path = '/' }) {
+// One entry per language the site serves. English is the default and lives at /, Danish at /da/. The words are machine translated.
+export const LANGS = [
+  { code: 'en', label: 'EN', name: 'English', prefix: '' },
+  { code: 'da', label: 'DA', name: 'Dansk', prefix: '/da' },
+];
+
+const T = {
+  en: {
+    desc: 'Paste a GitHub repo. Gardener grows its dependency tower: the facts are counted from the repo, the words are written by the Wolf model, and the drawing is code.',
+    title: 'Gardener: grow a dependency tower from any repo',
+    h1: 'Grow a dependency tower from any repo',
+    lede: 'Paste a GitHub repo. Gardener draws a meme tower of everything it depends on, and marks the one part holding on by a thread.',
+    repoLabel: 'GitHub repository',
+    grow: 'Grow tower',
+    reassure: 'No sign-up · Public repos · Same repo, same tower',
+    sampleAlt: 'Sample tower of the t3code repo',
+    stats: ['repo in, one SVG out, works in any README', "numbers the model may invent: each must be in the repo's facts", 'to grow a new tower, then it is cached'],
+    how: 'How it works',
+    h2: 'Code counts. Wolf writes. Code draws.',
+    th: ['Step', 'Who', 'What'],
+    rows: [
+      ['Facts', 'Code', 'The file tree, test files, patches, native code, workspaces, pinned versions and the README, read from GitHub'],
+      ['Labels', 'Wolf', 'Picks what is the foundation, the core, the fragile neck and the jokes, in one JSON answer. A number that is not in the facts is dropped, and so is a drawing the facts do not back'],
+      ['Drawing', 'Code', 'The hand-drawn tower, always the same for the same repo'],
+    ],
+    orType: 'Or type it',
+    oneUrl: 'One URL per repo.',
+    footer: (m) => `Gardener: every number is counted from the repo. The Wolf model (flisk-wolf) writes the labels while its free daily allowance lasts, and plain facts fill in after that. Nothing is stored but the finished tower. ${m.src}, made by ${m.flisk}.`,
+    openSource: 'Open source',
+    resultTitle: (r) => `${r} tower · Gardener`,
+    growing: 'Growing the tower. A new one takes up to 30 seconds.',
+    failed: (r) => `Could not grow a tower for ${r}. Is the repo public, and is GitHub answering?`,
+    working: 'Counting files, asking Wolf, drawing…',
+    towerAlt: (r) => `Dependency tower of ${r}`,
+    copy: 'Copy README snippet',
+    copied: 'Copied',
+    labels: 'See the labels',
+    another: 'Another repo',
+    ready: 'Your tower is ready. Copy the snippet to the top of the README.',
+    plain: 'Plain facts: counted from the repo, no model words',
+    labelsBy: 'Labels by ',
+    fields: ' fields from the model · ',
+    dropped: ' dropped because the repo does not back them',
+    badRepo: 'Enter a GitHub repo like owner/repo or paste its URL.',
+  },
+  da: {
+    desc: 'Indsæt et GitHub-repo. Gardener dyrker dets afhængighedstårn: fakta tælles op fra repoet, ordene skrives af Wolf-modellen, og tegningen er kode.',
+    title: 'Gardener: dyrk et afhængighedstårn fra ethvert repo',
+    h1: 'Dyrk et afhængighedstårn fra ethvert repo',
+    lede: 'Indsæt et GitHub-repo. Gardener tegner et mem-tårn af alt, det afhænger af, og markerer den ene del, der hænger i en tråd.',
+    repoLabel: 'GitHub-repo',
+    grow: 'Dyrk tårn',
+    reassure: 'Ingen tilmelding · Offentlige repos · Samme repo, samme tårn',
+    sampleAlt: 'Eksempel på et tårn for t3code-repoet',
+    stats: ['repo ind, én SVG ud, virker i enhver README', 'tal, som modellen må opfinde: hvert tal skal stå i repoets fakta', 'om at dyrke et nyt tårn, derefter ligger det i cachen'],
+    how: 'Sådan virker det',
+    h2: 'Kode tæller. Wolf skriver. Kode tegner.',
+    th: ['Trin', 'Hvem', 'Hvad'],
+    rows: [
+      ['Fakta', 'Kode', 'Filtræet, testfiler, patches, native kode, workspaces, fastlåste versioner og README, læst fra GitHub'],
+      ['Etiketter', 'Wolf', 'Vælger, hvad der er fundamentet, kernen, den skrøbelige hals og vittighederne, i ét JSON-svar. Et tal, der ikke står i fakta, bliver droppet, og det samme gælder en tegning, som fakta ikke understøtter'],
+      ['Tegning', 'Kode', 'Det håndtegnede tårn, altid det samme for samme repo'],
+    ],
+    orType: 'Eller skriv det selv',
+    oneUrl: 'Én URL pr. repo.',
+    footer: (m) => `Gardener: hvert tal er talt op fra repoet. Wolf-modellen (flisk-wolf) skriver etiketterne, så længe dens gratis daglige kvote rækker, og derefter udfylder rene fakta. Der gemmes ikke andet end det færdige tårn. ${m.src}, lavet af ${m.flisk}. Den danske tekst er maskinoversat.`,
+    openSource: 'Open source',
+    resultTitle: (r) => `${r} tårn · Gardener`,
+    growing: 'Dyrker tårnet. Et nyt tager op til 30 sekunder.',
+    failed: (r) => `Kunne ikke dyrke et tårn for ${r}. Er repoet offentligt, og svarer GitHub?`,
+    working: 'Tæller filer, spørger Wolf, tegner…',
+    towerAlt: (r) => `Afhængighedstårn for ${r}`,
+    copy: 'Kopiér README-udsnit',
+    copied: 'Kopieret',
+    labels: 'Se etiketterne',
+    another: 'Et andet repo',
+    ready: 'Dit tårn er klar. Kopiér udsnittet til toppen af din README.',
+    plain: 'Rene fakta: talt op fra repoet, ingen modelord',
+    labelsBy: 'Etiketter fra ',
+    fields: ' felter fra modellen · ',
+    dropped: ' droppet, fordi repoet ikke understøtter dem',
+    badRepo: 'Skriv et GitHub-repo som owner/repo, eller indsæt dets URL.',
+  },
+};
+export const copy = (lang = 'en') => T[lang] || T.en;
+const langOf = (lang) => (T[lang] ? lang : 'en');
+const homeOf = (lang) => (lang === 'da' ? '/da/' : '/');
+const alt = (code, path) => (code === 'da' ? '/da' : '') + (path === '/' ? '/' : path);
+
+// The language pill: a globe and the short label of the current language, one row per language the site serves, each row the same page
+// in that language. Never chosen by browser language: only by this link.
+const pill = (lang, path) => `<details class="lang"><summary aria-label="Language"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span>${LANGS.find((l) => l.code === lang).label}</span></summary><div class="lang-menu">${LANGS.map((l) => `<a href="${esc(alt(l.code, path))}" hreflang="${l.code}" lang="${l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.name}</a>`).join('')}</div></details>
+<script>document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('details.lang[open]').forEach(function(d){d.open=false})});document.addEventListener('click',function(e){document.querySelectorAll('details.lang[open]').forEach(function(d){if(!d.contains(e.target))d.open=false})})</script>`;
+
+function layout({ title, origin, body, path = '/', lang = 'en' }) {
   const t = esc(title);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const c = copy(lang);
+  const own = (lang === 'da' ? '/da' : '') + (path === '/' ? '/' : path);
+  const home = path === '/';
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${t}</title>
-<meta name="description" content="${esc(DESC)}">
-<link rel="canonical" href="${esc(origin + path)}">
+<meta name="description" content="${esc(c.desc)}">
+<link rel="canonical" href="${esc(origin + own)}">${home ? LANGS.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(origin + (l.prefix ? l.prefix + '/' : '/'))}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(origin + '/')}">` : ''}
 <meta name="theme-color" content="#07080c">
-<meta name="color-scheme" content="light dark">${path !== '/' ? '<meta name="robots" content="noindex,nofollow">' : ''}
+<meta name="color-scheme" content="light dark">${!home ? '<meta name="robots" content="noindex,nofollow">' : ''}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Gardener"><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(DESC)}"><meta property="og:url" content="${esc(origin + path)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(origin)}/og.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Gardener"><meta property="og:locale" content="${lang === 'da' ? 'da_DK' : 'en_US'}"><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(c.desc)}"><meta property="og:url" content="${esc(origin + own)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(origin)}/og.png">
 <style>${CSS}</style><script defer data-domain="gardener.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Gardener" data-icon="gardener" data-accent="#1f9d6b" data-text="Turn any GitHub repo into a tower you can grow." defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
-<header class="top stage"><nav class="wrap" aria-label="Site"><a href="/"><img src="/icon.svg" alt="" width="26" height="26">Gardener</a><a href="https://flisk.sh">Flisk</a></nav></header>
+<header class="top stage"><nav class="wrap" aria-label="Site"><a href="${homeOf(lang)}"><img src="/icon.svg" alt="" width="26" height="26">Gardener</a><a href="https://flisk.sh">Flisk</a>${pill(lang, path)}</nav></header>
 ${body}
-<footer><div class="wrap">Gardener: every number is counted from the repo. The Wolf model (flisk-wolf) writes the labels while its free daily allowance lasts, and plain facts fill in after that. Nothing is stored but the finished tower. <a href="https://github.com/flisk-sh/gardener">Open source</a>, made by <a href="https://flisk.sh">Flisk</a>.</div></footer>
+<footer><div class="wrap">${c.footer({ src: '<a href="https://github.com/flisk-sh/gardener">' + c.openSource + '</a>', flisk: '<a href="https://flisk.sh">Flisk</a>' })}</div></footer>
 </body></html>`;
 }
 
-const form = (value = '') => `<form class="repo" action="/check" method="get" role="search"><input type="text" name="repo" value="${esc(value)}" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required aria-label="GitHub repository"><button type="submit">Grow tower</button></form>
-<p class="chips">${EXAMPLES.map((e) => `<a class="chip" href="/${e}">${e}</a>`).join('')}</p>`;
+const form = (lang, value = '') => {
+  const c = copy(lang);
+  return `<form class="repo" action="${lang === 'da' ? '/da/check' : '/check'}" method="get" role="search"><input type="text" name="repo" value="${esc(value)}" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required aria-label="${esc(c.repoLabel)}"><button type="submit">${c.grow}</button></form>
+<p class="chips">${EXAMPLES.map((e) => `<a class="chip" href="${lang === 'da' ? '/da' : ''}/${e}">${e}</a>`).join('')}</p>`;
+};
 
-export function page(origin, { error = '', value = '' } = {}) {
+export function page(origin, { error = '', value = '', lang: l = 'en' } = {}) {
+  const lang = langOf(l);
+  const c = copy(lang);
   return layout({
-    title: 'Gardener: grow a dependency tower from any repo',
+    title: c.title,
     origin,
+    lang,
     body: `<main id="main"><section class="hero stage"><div class="wrap">
-<h1 class="grad">Grow a dependency tower from any repo</h1>
-<p class="lede">Paste a GitHub repo. Gardener draws a meme tower of everything it depends on, and marks the one part holding on by a thread.</p>
-${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}${form(value)}
-<p class="reassure"><b>●</b> No sign-up · Public repos · Same repo, same tower</p>
-<div class="shot"><img src="/sample.svg" alt="Sample tower of the t3code repo" width="1080" height="1370"></div>
-<div class="stats"><div><b>1</b><span>repo in, one SVG out, works in any README</span></div><div><b>0</b><span>numbers the model may invent: each must be in the repo's facts</span></div><div><b>~30 s</b><span>to grow a new tower, then it is cached</span></div><div><b>7 days</b><span>before the same repo is grown again</span></div></div>
+<h1 class="grad">${c.h1}</h1>
+<p class="lede">${c.lede}</p>
+${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}${form(lang, value)}
+<p class="reassure"><b>●</b> ${c.reassure}</p>
+<div class="shot"><img src="/sample.svg" alt="${esc(c.sampleAlt)}" width="1080" height="1370"></div>
+<div class="stats"><div><b>1</b><span>${c.stats[0]}</span></div><div><b>0</b><span>${c.stats[1]}</span></div><div><b>~30 s</b><span>${c.stats[2]}</span></div></div>
 </div></section>
-<div class="wrap"><p class="kick">How it works</p><h2>Code counts. Wolf writes. Code draws.</h2>
-<table><thead><tr><th>Step</th><th>Who</th><th>What</th></tr></thead><tbody>
-<tr><td>Facts</td><td>Code</td><td>The file tree, test files, patches, native code, workspaces, pinned versions and the README, read from GitHub</td></tr>
-<tr><td>Labels</td><td>Wolf</td><td>Picks what is the foundation, the core, the fragile neck and the jokes, in one JSON answer. A number that is not in the facts is dropped, and so is a drawing the facts do not back</td></tr>
-<tr><td>Drawing</td><td>Code</td><td>The hand-drawn tower, always the same for the same repo</td></tr></tbody></table>
-<p class="kick">Or type it</p><h2>One URL per repo.</h2>
+<div class="wrap"><p class="kick">${c.how}</p><h2>${c.h2}</h2>
+<table><thead><tr><th>${c.th[0]}</th><th>${c.th[1]}</th><th>${c.th[2]}</th></tr></thead><tbody>
+${c.rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('\n')}</tbody></table>
+<p class="kick">${c.orType}</p><h2>${c.oneUrl}</h2>
 <pre>https://gardener.flisk.si/owner/repo.svg</pre></div></main>`,
   });
 }
@@ -107,27 +213,31 @@ export function notFoundPage(origin, path) {
   });
 }
 
-export function resultPage(origin, repo, version = '') {
+export function resultPage(origin, repo, version = '', l = 'en') {
+  const lang = langOf(l);
+  const c = copy(lang);
   const u = `${origin}/${repo}.svg`;
-  const snippet = `<p align="center"><img src="${u}" alt="Dependency tower of ${repo}" width="100%"></p>`;
+  const snippet = `<p align="center"><img src="${u}" alt="${c.towerAlt(repo)}" width="100%"></p>`;
+  const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   return layout({
-    title: `${repo} tower · Gardener`,
+    title: c.resultTitle(repo),
     origin,
+    lang,
     path: `/${repo}`,
     body: `<main id="main"><section class="hero stage"><div class="wrap">
 <h1 class="grad">${esc(repo)}</h1>
-<p class="lede" id="lede">Growing the tower. A new one takes up to 30 seconds.</p>
-<p id="err" class="error" role="alert" hidden>Could not grow a tower for ${esc(repo)}. Is the repo public, and is GitHub answering?</p>
-<div class="shot"><div id="grow" class="grow"><i></i><i></i><i></i><br>Counting files, asking Wolf, drawing…</div><img id="img" alt="Dependency tower of ${esc(repo)}" width="1080" height="1370" hidden></div>
+<p class="lede" id="lede">${c.growing}</p>
+<p id="err" class="error" role="alert" hidden>${esc(c.failed(repo))}</p>
+<div class="shot"><div id="grow" class="grow"><i></i><i></i><i></i><br>${c.working}</div><img id="img" alt="${esc(c.towerAlt(repo))}" width="1080" height="1370" hidden></div>
 <p class="meta" id="meta" hidden></p>
-<div class="row"><button id="copy" type="button" class="ghostbtn">Copy README snippet</button><a class="btn ghost" href="/${esc(repo)}.json" id="json" hidden>See the labels</a><a class="btn ghost" href="/">Another repo</a></div>
+<div class="row"><button id="copy" type="button" class="ghostbtn">${c.copy}</button><a class="btn ghost" href="/${esc(repo)}.json" id="json" hidden>${c.labels}</a><a class="btn ghost" href="${homeOf(lang)}">${c.another}</a></div>
 <pre id="snip">${esc(snippet)}</pre>
 </div></section></main>
 <script>
-const s=${JSON.stringify(snippet).replace(/</g, '\\u003c')},version=${JSON.stringify(String(version)).replace(/</g, '\\u003c')},repo=${JSON.stringify(repo).replace(/</g, '\\u003c')},c=document.getElementById('copy'),img=document.getElementById('img');
-c.onclick=()=>navigator.clipboard.writeText(s).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy README snippet',1500)});
-img.onload=()=>{document.getElementById('grow').hidden=true;img.hidden=false;document.getElementById('lede').textContent='Your tower is ready. Copy the snippet to the top of the README.';
-fetch('/'+repo+'.json').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const m=document.getElementById('meta');m.hidden=false;m.textContent=(j.source==='facts-only'?'Plain facts: counted from the repo, no model words':'Labels by '+j.source+' · '+j.filled+' fields from the model · '+j.dropped.length+' dropped because the repo does not back them')+(j.note?' · '+j.note:'');document.getElementById('json').hidden=false}).catch(()=>{})};
+const s=${js(snippet)},version=${js(String(version))},repo=${js(repo)},T=${js({ copy: c.copy, copied: c.copied, ready: c.ready, plain: c.plain, labelsBy: c.labelsBy, fields: c.fields, dropped: c.dropped })},c=document.getElementById('copy'),img=document.getElementById('img');
+c.onclick=()=>navigator.clipboard.writeText(s).then(()=>{c.textContent=T.copied;setTimeout(()=>c.textContent=T.copy,1500)});
+img.onload=()=>{document.getElementById('grow').hidden=true;img.hidden=false;document.getElementById('lede').textContent=T.ready;
+fetch('/'+repo+'.json').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const m=document.getElementById('meta');m.hidden=false;m.textContent=(j.source==='facts-only'?T.plain:T.labelsBy+j.source+' · '+j.filled+T.fields+j.dropped.length+T.dropped)+(j.note?' · '+j.note:'');document.getElementById('json').hidden=false}).catch(()=>{})};
 img.onerror=()=>{document.getElementById('err').hidden=false;document.getElementById('grow').hidden=true;document.getElementById('lede').hidden=true};
 img.src='/'+repo+'.svg?wait=1&v='+version;
 </script>`,
