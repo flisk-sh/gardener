@@ -3,7 +3,7 @@
     "value": 0.049,
     "unit": "s to a sample tower",
     "measuredAt": "2026-11-29",
-    "source": "bench/brief-what.json"
+    "source": "docs/bench/brief-what.json"
   },
   "who": {
     "value": 14,

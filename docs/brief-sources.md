@@ -17,5 +17,5 @@ How the six numbers in `brief.json` are derived:
 - why: `viewsPerVisit` = 1.88.
 - where: visitors who did not arrive Direct = 3.
 - when: `visits` / `visitors` = 17 / 14 = 1.21.
-- what: `bench/brief-what.json` (`node bench/brief-what.mjs --write`): median seconds to a finished sample tower.
+- what: `docs/bench/brief-what.json` (`node docs/bench/brief-what.mjs --write`): median seconds to a finished sample tower.
 - how: `bun test` at commit 1cf7bb2 ran 85 tests, 0 failed; CI run (job "Check", step "bun test"): https://github.com/flisk-sh/gardener/actions/runs/46306733719

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Brief "what": seconds for the live site to hand back a finished tower (GET /sample.svg, five tries, median).
-//   node bench/brief-what.mjs            prints the result as JSON
-//   node bench/brief-what.mjs --write    also writes bench/brief-what.json
+//   node docs/bench/brief-what.mjs            prints the result as JSON
+//   node docs/bench/brief-what.mjs --write    also writes docs/bench/brief-what.json
 // /sample.svg is drawn by the same code as every tower but needs no GitHub call and no model call, so it costs no daily cap.
 // It does NOT measure how long a new repo takes (15 to 25 s with the model): that spends the 6 model calls a day.
 import { writeFileSync } from 'node:fs';
