@@ -13,8 +13,8 @@ no alternative that draws the same meme to use as a baseline. So, as the `north-
 drops that `/<owner>/<repo>.json` already reports). Promote when that share can be read from real towers without extra model calls and
 a baseline (the same labels from an unchecked model answer) can be measured the same way.
 
-**What is measured now (the brief, not the north star):** `bench/brief-what.mjs` fetches `/sample.svg` five times and records the
-median seconds to a finished tower (`bench/brief-what.json`). It needs no model call and no GitHub call. It does not say how long a
+**What is measured now (the brief, not the north star):** `docs/bench/brief-what.mjs` fetches `/sample.svg` five times and records the
+median seconds to a finished tower (`docs/bench/brief-what.json`). It needs no model call and no GitHub call. It does not say how long a
 new repo takes (15 to 25 seconds with the model, from the README) and does not say the tower is right.
 
 **Limits:** the sample tower is cached and drawn by the same code, so this is the speed of the drawing path, not of growing.
