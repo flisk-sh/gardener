@@ -253,7 +253,7 @@ export async function loadFacts(owner, repo, { fetchImpl = fetch, token } = {}) 
 
   const readmeText = readme || '';
   // The first shell command in a fenced block: what a user types first.
-  const isCommand = (l) => l && !l.startsWith('#') && /^[A-Za-z][\w./@:-]*(\s|$)/.test(l) && !/-->|--\(|│|→|[├└┌]/.test(l);
+  const isCommand = (l) => l && !l.startsWith('#') && /^[A-Za-z][\w./@:-]*(\s|$)/.test(l) && !/--!?\>|--\(|│|→|[├└┌]/.test(l);
   const firstCommand = [...readmeText.matchAll(/```(?:bash|sh|shell|console)?\n([\s\S]*?)```/g)].flatMap((m) => m[1].split('\n').map((l) => l.trim().replace(/^\$\s*/, ''))).find(isCommand) || '';
   const LOCKS = { 'bun.lock': 'bun', 'bun.lockb': 'bun', 'pnpm-lock.yaml': 'pnpm', 'package-lock.json': 'npm', 'yarn.lock': 'yarn', 'Cargo.lock': 'cargo', 'go.sum': 'go', 'poetry.lock': 'poetry', 'uv.lock': 'uv' };
   const lockfile = paths.map((x) => LOCKS[x]).find(Boolean) || null;
