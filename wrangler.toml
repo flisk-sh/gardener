@@ -6,6 +6,10 @@ compatibility_date = "2026-10-01"
 routes = [{ pattern = "gardener.flisk.si", custom_domain = true }]
 
 # Problems go to traces.flisk.si (flisk-sh/traces). Secret TRACE_KEY is this app's key there.
+# Static files are answered by Cloudflare itself and do not count as Worker requests.
+[assets]
+directory = "./public"
+
 [[services]]
 binding = "TRACES"
 service = "flisk-traces"
