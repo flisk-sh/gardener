@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=fd92d154 -->
+<!-- gel:privacy facts=31f08972 -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows.
 
@@ -10,7 +10,7 @@ Not found in the code.
 
 ## Cookies
 
-The app sets this cookie: `max-age`.
+Not found in the code.
 
 ## Other services
 
@@ -32,4 +32,4 @@ Not found in the code.
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/gardener/issues.
 
-Last generated: 2026-12-20
+Last generated: 2026-12-22
