@@ -165,7 +165,7 @@ function layout({ title, origin, body, path = '/', lang = 'en' }) {
 <style>${CSS}</style><script defer data-domain="gardener.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Gardener" data-icon="gardener" data-accent="#1f9d6b" data-text="Turn any GitHub repo into a tower you can grow." defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
 <header class="top stage"><nav class="wrap" aria-label="Site"><a href="${homeOf(lang)}"><img src="/icon.svg" alt="" width="26" height="26">Gardener</a><a href="https://flisk.sh">Flisk</a>${pill(lang, path)}</nav></header>
 ${body}
-<footer><div class="wrap">${c.footer({ src: '<a href="https://github.com/flisk-sh/gardener">' + c.openSource + '</a>', flisk: '<a href="https://flisk.sh">Flisk</a>' })}</div></footer>
+<footer><div class="wrap">${c.footer({ src: '<a href="https://github.com/flisk-sh/gardener">' + c.openSource + '</a>', flisk: '<a href="https://flisk.sh">Flisk</a>' })}</div><p><a href="/privacy">Privacy</a> · <a href="https://flisk.si/terms/">Terms</a></p></footer>
 </body></html>`;
 }
 
