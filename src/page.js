@@ -2,9 +2,6 @@ import { parseRepoInput } from './repo-input.js';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// A sprout on a tower of blocks.
-export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gardener"><title>Gardener</title><rect width="64" height="64" rx="14" fill="#1f9d6b"/><rect x="14" y="44" width="36" height="9" rx="2" fill="#fbfaf7"/><rect x="19" y="34" width="26" height="9" rx="2" fill="#fbfaf7"/><rect x="25" y="24" width="14" height="9" rx="2" fill="#fbfaf7"/><path d="M32 23V14" stroke="#fbfaf7" stroke-width="3" stroke-linecap="round"/><path d="M32 16c0-5 4-8 9-8 0 5-4 8-9 8zM32 18c0-4-3-7-8-7 0 4 3 7 8 7z" fill="#bff3d8"/></svg>`;
-
 const CSS = `
 :root{--bg:#fbfaf7;--fg:#141413;--muted:#66635c;--line:#e3e0d7;--card:#fff;--accent:#1f9d6b;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#eceae4;--muted:#a29f97;--line:#272a31;--card:#16181d;--accent:#5ee0a0}}
