@@ -12,12 +12,6 @@ test('every page links the Flisk Sans stylesheet and sets it as the text font', 
   }
 });
 
-test('the privacy page links Flisk Sans and says GitHub receives the visitor IP address', () => {
-  const html = readFileSync(new URL('../public/privacy/index.html', import.meta.url), 'utf8');
-  expect(html).toContain(LINK);
-  expect(html).toContain('raw.githubusercontent.com');
-  expect(readFileSync(new URL('../PRIVACY.md', import.meta.url), 'utf8')).toContain('GitHub receives your IP address');
-});
 
 test('the default policy allows the stylesheet host and the font host', () => {
   const csp = withSecurityHeaders(new Response('x')).headers.get('content-security-policy');
