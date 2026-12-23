@@ -3,9 +3,9 @@ import { parseRepoInput } from './repo-input.js';
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const CSS = `
-:root{--bg:#fbfaf7;--fg:#141413;--muted:#66635c;--line:#e3e0d7;--card:#fff;--accent:#1f9d6b;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root{--bg:#fbfaf7;--fg:#141413;--muted:#57544d;--line:#e3e0d7;--card:#fff;--accent:#1f9d6b;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#eceae4;--muted:#a29f97;--line:#272a31;--card:#16181d;--accent:#5ee0a0}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Flisk Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-underline-offset:3px}.wrap{max-width:880px;margin:0 auto;padding:0 20px}
 .skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:10px 14px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;font-weight:700}.skip-link:focus{left:12px;top:12px;outline:2px solid var(--accent);outline-offset:2px}
 .stage{position:relative;overflow:hidden;background:#07080c;color:#f4f3ef;--fg:#f4f3ef;--muted:#b0afba;--line:#262833;--card:#11131a;--accent:#5ee0a0}
@@ -16,9 +16,9 @@ header.top{background:#07080c;border-bottom:1px solid #1d2029}header.top::before
 header.top .wrap{max-width:1080px;display:flex;gap:20px;align-items:center;min-height:60px;font-size:15px}header.top .wrap a:nth-child(2){margin-left:auto}
 header.top a{color:var(--muted);text-decoration:none}header.top a:first-child{color:var(--fg);font-weight:750;font-size:17px;display:flex;gap:10px;align-items:center}header.top img{border-radius:6px}
 .hero{padding:48px 0 64px;text-align:center}
-h1{font-size:clamp(34px,6.5vw,58px);line-height:1.04;letter-spacing:-.04em;font-weight:800;margin:0 auto 16px;max-width:18ch}
+h1{font-size:clamp(34px,6.5vw,58px);line-height:1.04;letter-spacing:-.016em;font-weight:450;margin:0 auto 16px;max-width:18ch}
 .grad{background:linear-gradient(92deg,#5ee0a0,#4ade80 40%,#9db0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{font-size:clamp(22px,3.4vw,30px);letter-spacing:-.025em;margin:0 0 14px;font-weight:780}
+h2{font-size:clamp(22px,3.4vw,30px);letter-spacing:-.016em;margin:0 0 14px;font-weight:450}
 .lede{color:var(--muted);font-size:clamp(17px,2.3vw,19px);max-width:640px;margin:0 auto 26px}
 form.repo{display:flex;gap:10px;max-width:620px;margin:0 auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px}
 form.repo input{flex:1;min-width:0;background:transparent;border:0;color:var(--fg);font:15px var(--mono);padding:11px 14px}form.repo input:focus{outline:none}
@@ -34,7 +34,7 @@ button:hover,a.btn:hover{filter:brightness(1.1)}button.ghostbtn,a.btn.ghost{back
 @media (prefers-color-scheme:dark){.shot{background:#0d1117}}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:56px 0 0;border-top:1px solid var(--line);text-align:left}
 .stats div{padding:24px 20px 28px 0}.stats div+div{padding-left:20px;border-left:1px solid var(--line)}
-.stats b{display:block;font-size:clamp(30px,4vw,48px);line-height:1;font-weight:800;letter-spacing:-.04em}.stats span{display:block;margin-top:8px;color:var(--muted);font-size:14px;line-height:1.4;max-width:22ch}
+.stats b{display:block;font-size:clamp(30px,4vw,48px);line-height:1;font-weight:450;letter-spacing:-.016em}.stats span{display:block;margin-top:8px;color:var(--muted);font-size:14px;line-height:1.4;max-width:22ch}
 .kick{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin:72px 0 10px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:650}
 pre{background:#0e0f12;color:#e8e6e1;border:1px solid #272a31;border-radius:12px;padding:12px 14px;overflow-x:auto;font:13px/1.6 var(--mono);white-space:pre-wrap;word-break:break-all;margin:8px 0 0;text-align:left}
@@ -160,7 +160,7 @@ function layout({ title, origin, body, path = '/', lang = 'en' }) {
 <meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="light dark">${!home ? '<meta name="robots" content="noindex,nofollow">' : ''}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Gardener"><meta property="og:locale" content="${lang === 'da' ? 'da_DK' : 'en_US'}"><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(c.desc)}"><meta property="og:url" content="${esc(origin + own)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(origin)}/og.png">
 <style>${CSS}</style><script defer data-domain="gardener.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Gardener" data-icon="gardener" data-accent="#1f9d6b" data-text="Turn any GitHub repo into a tower you can grow." defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
 <header class="top stage"><nav class="wrap" aria-label="Site"><a href="${homeOf(lang)}"><img src="/icon.svg" alt="" width="26" height="26">Gardener</a><a href="https://flisk.sh">Flisk</a>${pill(lang, path)}</nav></header>
