@@ -35,3 +35,8 @@ IP_HOURLY = "3"           # model calls an hour, one visitor
 # Optional secrets:
 #   bunx wrangler@4 secret put GITHUB_TOKEN   raises the GitHub API limit (60 an hour without it)
 #   bunx wrangler@4 secret put WOLF_KEY       call the hosted flisk-wolf (inference.flisk.si) instead of the AI binding above
+
+# Stored logs: errors and console lines, not a record of every request (invocation_logs).
+[observability.logs]
+enabled = true
+invocation_logs = false
