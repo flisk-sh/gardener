@@ -16,3 +16,13 @@ test('unknown well-known paths use the regular 404 response, not a repo page', a
   const tower = await request('/octocat/hello-world');
   expect(tower.status).toBe(200);
 });
+
+test('security.txt says where to report, and has not run out', async () => {
+  const response = await request('/.well-known/security.txt');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+  const text = await response.text();
+  expect(text).toMatch(/^Contact: https:\/\//);
+  const month = 30 * 86_400_000;
+  expect(Date.parse(/^Expires: (.+)$/m.exec(text)[1])).toBeGreaterThan(Date.now() + month);
+});
