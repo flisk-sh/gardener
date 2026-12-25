@@ -128,6 +128,25 @@ const placeholder = (repo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="
 // A tower the model wrote is kept for a day. A plain-facts one is replaced by a better one as soon as the model has allowance again, so browsers and
 // image proxies must not keep it for long (an hour of max-age is why a visitor kept seeing the blank tower after a better one existed).
 const svgResponse = (entry) => new Response(entry.svg, { headers: { ...SVG, 'cache-control': entry.source.startsWith('wolf') ? 'public, max-age=3600, s-maxage=86400' : 'public, max-age=300, s-maxage=300', 'x-gardener-source': entry.source, 'x-gardener-fields-from-model': String(entry.filled) } });
+// The same tower always has the same tag, so a browser or image proxy that still has it is told so (304) instead of getting 95 KB again.
+const towerTag = (entry) => `"${VERSION}-${Date.parse(entry.at).toString(36)}"`;
+const hasTag = (request, tag) => (request.headers.get('if-none-match') ?? '').split(',').some((value) => value.trim() === '*' || value.trim().replace(/^W\//, '') === tag);
+
+// A grown tower is kept in this location's edge cache for as long as its cache-control says, so repeat views read nothing from KV.
+const edgeKey = (repo) => `https://gardener.local/svg/${VERSION}/${encodeURIComponent(repo.toLowerCase())}`;
+async function towerResponse(request, repo, load, ctx) {
+  const cache = globalThis.caches?.default;
+  let response = cache && await safe(() => cache.match(edgeKey(repo)));
+  if (!response) {
+    const entry = await load();
+    if (!entry) return null;
+    response = svgResponse(entry);
+    response.headers.set('etag', towerTag(entry));
+    if (cache) ctx.waitUntil(safe(() => cache.put(edgeKey(repo), response.clone())));
+  }
+  if (hasTag(request, response.headers.get('etag'))) return new Response(null, { status: 304, headers: response.headers });
+  return response;
+}
 const text = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
@@ -136,12 +155,19 @@ async function cachedHome(request, body) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const tag = '"' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') + '"';
   const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', etag: tag };
-  const tags = (request.headers.get('if-none-match') ?? '').split(',');
-  if (tags.some((value) => value.trim() === '*' || value.trim().replace(/^W\//, '') === tag)) {
+  if (hasTag(request, tag)) {
     return new Response(null, { status: 304, headers });
   }
   return new Response(request.method === 'HEAD' ? null : bytes, { headers });
 }
+
+// RFC 9116. A test fails a month before Expires, so the date gets renewed.
+export const SECURITY_TXT = `Contact: https://github.com/flisk-sh/gardener/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://gardener.flisk.si/.well-known/security.txt
+Policy: https://github.com/flisk-sh/gardener/blob/main/SECURITY.md
+`;
 
 // Every /<owner>/<repo> is a valid URL, so the space is endless: crawlers get the home page only (the same lesson as tools.flisk.si, where GPTBot
 // followed endless filter links and used up the account's Workers Free limit).
@@ -160,6 +186,7 @@ const app = {
     if (url.pathname === '/da' && get) return new Response(null, { status: 301, headers: { location: '/da/' } });
     if (url.pathname === '/da/' && get) return cachedHome(request, page(origin, { lang: 'da' }));
     if (url.pathname === '/llms.txt') return new Response('# Gardener\n\n> Render a GitHub repository as a visual tower.\n\n## Links\n- [Gardener](https://gardener.flisk.si/)\n- [Source](https://github.com/flisk-sh/gardener)\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+    if (url.pathname === '/.well-known/security.txt' && get) return new Response(SECURITY_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/robots.txt') return new Response(ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/sitemap.xml') return new Response(SITEMAP, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     if (url.pathname === '/icon.svg') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
@@ -227,8 +254,8 @@ const app = {
       return new Response(JSON.stringify(rest, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
     }
 
-    const cached = await getEntry(env, full);
-    if (cached) return svgResponse(cached);
+    const cached = await towerResponse(request, full, () => getEntry(env, full), ctx);
+    if (cached) return cached;
 
     // The repo page asks with ?wait=1 and waits for the tower. A README <img> must not wait: growing takes up to half a minute,
     // longer than image proxies wait. It gets a placeholder while the tower grows in the background.
