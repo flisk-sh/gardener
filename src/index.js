@@ -185,7 +185,7 @@ const app = {
     if (url.pathname === '/' && get) return cachedHome(request, page(origin));
     if (url.pathname === '/da' && get) return new Response(null, { status: 301, headers: { location: '/da/' } });
     if (url.pathname === '/da/' && get) return cachedHome(request, page(origin, { lang: 'da' }));
-    if (url.pathname === '/llms.txt') return new Response('# Gardener\n\n> Render a GitHub repository as a visual tower.\n\n## Links\n- [Gardener](https://gardener.flisk.si/)\n- [Source](https://github.com/flisk-sh/gardener)\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+    if (url.pathname === '/llms.txt') return new Response('# Gardener\n\n> Render a GitHub repository as a visual tower.\n\n## API\n- [Description of the API](https://gardener.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers\n- The drawing of a repository: https://gardener.flisk.si/<owner>/<repo>.svg?wait=1\n\n## Links\n- [Gardener](https://gardener.flisk.si/)\n- [Source](https://github.com/flisk-sh/gardener)\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/.well-known/security.txt' && get) return new Response(SECURITY_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/robots.txt') return new Response(ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (url.pathname === '/sitemap.xml') return new Response(SITEMAP, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
@@ -228,6 +228,11 @@ const app = {
     }
 
     const m = url.pathname.match(/^\/([^/]+)\/([^/]+?)(?:\.(svg|json))?$/);
+    // Programs look for an API under /v1, and a page with 200 would look like one (flisk-sh/platform ADR 0022). A person still gets the page.
+    const wantsPage = get && (request.headers.get('accept') ?? '').includes('text/html');
+    if (/^\/v1(\/|$)/i.test(url.pathname) && !wantsPage && !m?.[3]) {
+      return new Response(JSON.stringify({ error: `Not found. The API is described at ${origin}/openapi.json` }), { status: 404, headers: { 'content-type': 'application/json; charset=utf-8', vary: 'Accept' } });
+    }
     if (!m || !get || url.pathname.startsWith('/.well-known/')) {
       const accept = request.headers.get('accept') || '';
       const acceptsHtml = accept.split(',').some((range) => {
