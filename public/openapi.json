@@ -1,0 +1,274 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Gardener",
+    "version": "1.0.0",
+    "summary": "A drawing of what a GitHub repository stands on.",
+    "description": "It is free and needs no key. All visitors together get 100 new drawings a day, and a finished one is kept for up to a week. An error is one sentence of plain text.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://gardener.flisk.si"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/{owner}/{repo}.svg": {
+      "get": {
+        "operationId": "getDrawing",
+        "summary": "The drawing of a public repository",
+        "description": "Made for a README. A new one takes up to half a minute: without `wait` a placeholder comes at once and the drawing is made behind it, so only `wait=1` tells you that a repository does not exist or that a new drawing is not possible now.",
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "oven-sh"
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "bun"
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "description": "`1` answers when the drawing is ready.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The drawing, or a placeholder.",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "It has not changed since the `ETag` you sent."
+          },
+          "400": {
+            "description": "It is not a repository name.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such public repository.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "GitHub did not answer.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GitHub limits us now, or all new drawings of today are used up.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{owner}/{repo}.json": {
+      "get": {
+        "operationId": "getDrawingWords",
+        "summary": "The words on a drawing that is made already",
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "oven-sh"
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "bun"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The words and where they come from.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Drawing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "It is not a repository name.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It is not drawn yet: ask for the .svg first.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/render": {
+      "post": {
+        "operationId": "draw",
+        "summary": "Draw your own words",
+        "description": "At most 20000 characters.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tower"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The drawing.",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "It is not JSON.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "It is too long.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Drawing": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "`wolf (…)` when a model chose the words, `facts-only` when they are plain facts."
+          },
+          "filled": {
+            "type": "integer",
+            "description": "How many fields the model filled."
+          },
+          "dropped": {
+            "type": "array",
+            "description": "What the model wrote and we left out, and why.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "tower": {
+            "$ref": "#/components/schemas/Tower"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "repo",
+          "source",
+          "filled",
+          "dropped",
+          "note",
+          "tower",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "Tower": {
+        "type": "object",
+        "description": "The words by their place in the drawing, such as title, foundation, runtime, core and insets. The places can change when the drawing does.",
+        "additionalProperties": true
+      }
+    }
+  }
+}
