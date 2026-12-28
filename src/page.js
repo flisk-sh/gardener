@@ -63,7 +63,7 @@ export const LANGS = [
 const T = {
   en: {
     desc: 'Paste a GitHub repo. Gardener grows its dependency tower: the facts are counted from the repo, the words are written by the Wolf model, and the drawing is code.',
-    title: 'Gardener: grow a dependency tower from any repo',
+    title: 'Flisk Gardener: grow a dependency tower from any repo',
     h1: 'Grow a dependency tower from any repo',
     lede: 'Paste a GitHub repo. Gardener draws a meme tower of everything it depends on, and marks the one part holding on by a thread.',
     repoLabel: 'GitHub repository',
@@ -101,7 +101,7 @@ const T = {
   },
   da: {
     desc: 'Indsæt et GitHub-repo. Gardener dyrker dets afhængighedstårn: fakta tælles op fra repoet, ordene skrives af Wolf-modellen, og tegningen er kode.',
-    title: 'Gardener: dyrk et afhængighedstårn fra ethvert repo',
+    title: 'Flisk Gardener: dyrk et afhængighedstårn fra ethvert repo',
     h1: 'Dyrk et afhængighedstårn fra ethvert repo',
     lede: 'Indsæt et GitHub-repo. Gardener tegner et mem-tårn af alt, det afhænger af, og markerer den ene del, der hænger i en tråd.',
     repoLabel: 'GitHub-repo',
@@ -233,7 +233,7 @@ export function resultPage(origin, repo, version = '', l = 'en') {
 <script>
 const s=${js(snippet)},version=${js(String(version))},repo=${js(repo)},T=${js({ copy: c.copy, copied: c.copied, ready: c.ready, plain: c.plain, labelsBy: c.labelsBy, fields: c.fields, dropped: c.dropped })},c=document.getElementById('copy'),img=document.getElementById('img');
 c.onclick=()=>navigator.clipboard.writeText(s).then(()=>{c.textContent=T.copied;setTimeout(()=>c.textContent=T.copy,1500)});
-img.onload=()=>{document.getElementById('grow').hidden=true;img.hidden=false;document.getElementById('lede').textContent=T.ready;
+img.onload=()=>{window.flisk&&flisk('tower_grown');document.getElementById('grow').hidden=true;img.hidden=false;document.getElementById('lede').textContent=T.ready;
 fetch('/'+repo+'.json').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const m=document.getElementById('meta');m.hidden=false;m.textContent=(j.source==='facts-only'?T.plain:T.labelsBy+j.source+' · '+j.filled+T.fields+j.dropped.length+T.dropped)+(j.note?' · '+j.note:'');document.getElementById('json').hidden=false}).catch(()=>{})};
 img.onerror=()=>{document.getElementById('err').hidden=false;document.getElementById('grow').hidden=true;document.getElementById('lede').hidden=true};
 img.src='/'+repo+'.svg?wait=1&v='+version;
