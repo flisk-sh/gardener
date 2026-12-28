@@ -1,5 +1,6 @@
 {
   "mode": "block",
+  "finished": { "what": "Grew a tower", "event": ["tower_grown"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "block",

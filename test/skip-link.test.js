@@ -26,3 +26,8 @@ test('the skip link is hidden until focused', () => {
   expect(html).toContain('.skip-link{position:absolute;left:-9999px');
   expect(html).toContain('.skip-link:focus{left:12px;top:12px');
 });
+
+test('the title of the front page names Flisk, and a finished drawing counts as tower_grown', () => {
+  for (const lang of ['en', 'da']) expect(page('https://gardener.flisk.si', { lang })).toMatch(/<title>[^<]*Flisk/);
+  expect(resultPage('https://gardener.flisk.si', 'owner/repo')).toContain("img.onload=()=>{window.flisk&&flisk('tower_grown');");
+});
