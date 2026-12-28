@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
 
 test('a page loads the reporter, and a report becomes one row without the words of the message', async () => {
-  assert.match(readFileSync(new URL('../src/page.js', import.meta.url), 'utf8'), /<script src="\/api\/trace\.js" defer><\/script>/);
+  assert.match(readFileSync(new URL('../src/page.js', import.meta.url), 'utf8'), /<script src="\/api\/trace\.js"><\/script>/);
   const rows = [], work = [];
   const env = { TRACES: { report: async (row) => (rows.push(row), { ok: true }) } };
   const ctx = { waitUntil: (p) => work.push(p) };
