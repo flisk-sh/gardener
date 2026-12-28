@@ -280,4 +280,6 @@ const app = {
 };
 
 // Every response of this Worker carries the baseline security headers (see security-headers.js).
-export default { fetch: traced(async (...args) => withSecurityHeaders(await app.fetch(...args))) };
+// A problem goes to traces.flisk.si, also one of a page in the visitor's browser (src/trace.js).
+const handler = traced((...args) => app.fetch(...args), { browser: true });
+export default { fetch: async (...args) => withSecurityHeaders(await handler(...args)) };
