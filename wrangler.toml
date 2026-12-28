@@ -5,14 +5,20 @@ compatibility_date = "2026-10-01"
 # gardener.flisk.si on the flisk.si zone (same Cloudflare account as diagram.flisk.si).
 routes = [{ pattern = "gardener.flisk.si", custom_domain = true }]
 
-# Problems go to traces.flisk.si (flisk-sh/traces). Secret TRACE_KEY is this app's key there.
 # Static files are answered by Cloudflare itself and do not count as Worker requests.
 [assets]
 directory = "./public"
 
+# Problems go to traces.flisk.si (flisk-sh/connectors ADR 0149). Cloudflare passes the name on, so there is no key.
 [[services]]
 binding = "TRACES"
 service = "flisk-traces"
+entrypoint = "Intake"
+props = { app = "gardener" }
+
+# The commit of the running version, for those rows.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
 
 # Wolf runs on Workers AI: Qwen2.5-Coder 32B, the model flisk-wolf is made from.
 [ai]
