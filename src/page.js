@@ -171,7 +171,7 @@ ${body}
 
 const form = (lang, value = '') => {
   const c = copy(lang);
-  return `<form class="repo" action="${lang === 'da' ? '/da/check' : '/check'}" method="get" role="search"><input type="text" name="repo" value="${esc(value)}" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required aria-label="${esc(c.repoLabel)}"><button type="submit">${c.grow}</button></form>
+  return `<form class="repo" action="${lang === 'da' ? '/da/check' : '/check'}" method="get" role="search"><input type="text" name="repo" value="${esc(value)}" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required aria-label="${esc(c.repoLabel)}"${value ? '' : ' autofocus'}><button type="submit">${c.grow}</button></form>
 <p class="chips">${EXAMPLES.map((e) => `<a class="chip" href="${lang === 'da' ? '/da' : ''}/${e}">${e}</a>`).join('')}</p>`;
 };
 
