@@ -50,7 +50,14 @@ test('a plain tower is kept for five minutes only, so a better one can replace i
 });
 
 test('a placeholder is never kept', async () => {
-  const response = await get(null);
-  expect(await response.text()).toContain('growing this tower');
-  expect([...kept.keys()].filter((key) => key.includes('/svg/'))).toEqual([]);
+  // The tower grows in the background. Without this the test asks the real GitHub, and fails when that is slow.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('', { status: 404 });
+  try {
+    const response = await get(null);
+    expect(await response.text()).toContain('growing this tower');
+    expect([...kept.keys()].filter((key) => key.includes('/svg/'))).toEqual([]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
