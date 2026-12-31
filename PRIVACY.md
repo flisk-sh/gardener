@@ -20,6 +20,7 @@ GEL found no cookie names in the code it can read. This does not mean no cookie 
 
 The code calls or loads these hosts:
 
+- inference.flisk.si (the model: it gets facts read from the public repository)
 - flisk.sh (a script: flisk.sh/a.js)
 - flisk.si (a script: flisk.si/assets/bar.js)
 

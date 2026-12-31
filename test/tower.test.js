@@ -3,6 +3,7 @@ import worker, { _clearMemory, buildTower } from '../src/index.js';
 import { loadFacts } from '../src/github.js';
 import { fallbackTower, isGrounded, mergeTower, parseTower, supported } from '../src/wolf.js';
 import { fit, renderTower, wrap } from '../src/tower.js';
+import { inference } from './inference.js';
 
 // A tiny fake GitHub: one repo with a workspace layout, a README and a few manifests.
 const FILES = {
@@ -61,7 +62,7 @@ test('an invented number is dropped and the plain fact takes its place', async (
 });
 
 test('model output that is not JSON falls back to facts only', async () => {
-  const env = { AI: { run: async () => ({ response: 'sorry, I cannot do that' }) } };
+  const env = { INFERENCE: inference(async () => ({ response: 'sorry, I cannot do that' })) };
   const built = await buildTower('o', 'r', env, { fetchImpl: fakeFetch });
   expect(built.source).toBe('facts-only');
   expect(built.filled).toBe(0);
@@ -69,14 +70,25 @@ test('model output that is not JSON falls back to facts only', async () => {
 });
 
 test('a failing model call still yields a tower', async () => {
-  const env = { AI: { run: async () => { throw new Error('quota'); } } };
+  const env = { INFERENCE: inference(async () => { throw new Error('quota'); }) };
   const built = await buildTower('o', 'r', env, { fetchImpl: fakeFetch });
   expect(built.source).toBe('facts-only');
   expect(built.note).toContain('quota');
 });
 
+test('without a key the words come from the keyless call of Flisk Inference', async () => {
+  const seen = [];
+  const env = { INFERENCE: inference(async (url, body) => { seen.push({ url, body }); return { response: { title: 'DEMO TOWER' } }; }) };
+  const built = await buildTower('o', 'r', env, { fetchImpl: fakeFetch });
+  expect(built.source).toBe('wolf (inference.flisk.si)');
+  expect(seen[0].url).toBe('https://inference.flisk.si/v1/guest/messages');
+  expect(seen[0].body.system).toContain('Reply with ONE JSON object');
+  expect(seen[0].body.messages.every((m) => m.role !== 'system')).toBe(true);
+  expect(seen[0].body.max_tokens).toBe(700);
+});
+
 test('Wolf words are used when they are valid', async () => {
-  const env = { AI: { run: async () => ({ response: { title: 'DEMO TOWER', neck: { title: '2 PATCHES', note: 'patches/' }, insets: [{ kind: 'tests', caption: '2 TEST FILES' }, { kind: 'bogus', caption: 'x' }] } }) } };
+  const env = { INFERENCE: inference(async () => ({ response: { title: 'DEMO TOWER', neck: { title: '2 PATCHES', note: 'patches/' }, insets: [{ kind: 'tests', caption: '2 TEST FILES' }, { kind: 'bogus', caption: 'x' }] } })) };
   const built = await buildTower('o', 'r', env, { fetchImpl: fakeFetch });
   expect(built.source).toContain('wolf');
   expect(built.tower.title).toBe('DEMO TOWER');
