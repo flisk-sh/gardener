@@ -3,6 +3,7 @@ import worker, { _clearLocal, _clearMemory } from '../src/index.js';
 import { loadFacts } from '../src/github.js';
 import { fallbackTower, mergeTower, parseTower, supported } from '../src/wolf.js';
 import { renderTower } from '../src/tower.js';
+import { inference } from './inference.js';
 
 const FILES = {
   'README.md': '# Demo\n\nA shop with a database.\n',
@@ -96,7 +97,7 @@ test('a repo name cannot carry markup or path tricks', async () => {
 
 test('without a KV the tower is grown on the request, cached, and its labels are readable', async () => {
   await withGithub(async () => {
-    const env = { AI: { run: async () => ({ response: MODEL_ANSWER }) } };
+    const env = { INFERENCE: inference(async () => ({ response: MODEL_ANSWER })) };
     const before = await worker.fetch(new Request('https://g.example/o/r.json'), env);
     expect(before.status).toBe(404);
     const svg = await worker.fetch(new Request('https://g.example/o/r.svg?wait=1'), env);
@@ -118,7 +119,7 @@ test('a README image gets a placeholder at once while the tower grows in the bac
     const kv = fakeKv();
     const waits = [];
     const ctx = { waitUntil: (p) => waits.push(p) };
-    const env = { KV: kv, AI: { run: async () => ({ response: MODEL_ANSWER }) } };
+    const env = { KV: kv, INFERENCE: inference(async () => ({ response: MODEL_ANSWER })) };
     const first = await worker.fetch(new Request('https://g.example/o/r.svg'), env, ctx);
     expect(first.status).toBe(200);
     expect(await first.text()).toContain('growing this tower');
@@ -139,7 +140,7 @@ test('over the daily cap the tower is still drawn, from facts only, without call
     const kv = fakeKv();
     const day = new Date().toISOString().slice(0, 10);
     kv.m.set(`cap:${day}`, '200');
-    const env = { KV: kv, AI: { run: async () => { modelCalls++; return { response: MODEL_ANSWER }; } } };
+    const env = { KV: kv, INFERENCE: inference(async () => { modelCalls++; return { response: MODEL_ANSWER }; }) };
     const res = await worker.fetch(new Request('https://g.example/o/r.svg?wait=1', { headers: { 'cf-connecting-ip': '1.2.3.4' } }), env);
     expect(res.status).toBe(200);
     expect(res.headers.get('x-gardener-source')).toBe('facts-only');
@@ -154,7 +155,7 @@ test('growing a tower writes KV only for the two daily counters and the tower (f
     const put = kv.put;
     kv.put = async (k, v, o) => { puts.push(k); return put(k, v, o); };
     const waits = [];
-    const env = { KV: kv, AI: { run: async () => ({ response: MODEL_ANSWER }) } };
+    const env = { KV: kv, INFERENCE: inference(async () => ({ response: MODEL_ANSWER })) };
     // A README <img>: the placeholder, then the tower grows in the background.
     await worker.fetch(new Request('https://g.example/o/r.svg', { headers: { 'cf-connecting-ip': '1.2.3.4' } }), env, { waitUntil: (p) => waits.push(p) });
     await Promise.all(waits);
@@ -166,7 +167,7 @@ test('one visitor is limited per hour', async () => {
   await withGithub(async () => {
     let modelCalls = 0;
     const kv = fakeKv();
-    const env = { KV: kv, IP_HOURLY: '1', AI: { run: async () => { modelCalls++; return { response: MODEL_ANSWER }; } } };
+    const env = { KV: kv, IP_HOURLY: '1', INFERENCE: inference(async () => { modelCalls++; return { response: MODEL_ANSWER }; }) };
     const headers = { 'cf-connecting-ip': '9.9.9.9' };
     await worker.fetch(new Request('https://g.example/o/r.svg?wait=1', { headers }), env);
     _clearMemory();
@@ -202,7 +203,7 @@ test('a daily cap of 0 never calls the model', async () => {
   await withGithub(async () => {
     let modelCalls = 0;
     const kv = fakeKv();
-    const env = { KV: kv, DAILY_MODEL_CAP: '0', AI: { run: async () => { modelCalls++; return { response: MODEL_ANSWER }; } } };
+    const env = { KV: kv, DAILY_MODEL_CAP: '0', INFERENCE: inference(async () => { modelCalls++; return { response: MODEL_ANSWER }; }) };
     const res = await worker.fetch(new Request('https://g.example/o/r.svg?wait=1'), env);
     expect(res.status).toBe(200);
     expect(res.headers.get('x-gardener-source')).toBe('facts-only');
@@ -357,7 +358,7 @@ test('a plain-facts tower is cached for minutes, a model-written one for a day, 
     const plain = await worker.fetch(new Request('https://g.example/o/r.svg?wait=1'), {});
     expect(plain.headers.get('cache-control')).toContain('max-age=300');
     _clearMemory();
-    const model = await worker.fetch(new Request('https://g.example/o/r.svg?wait=1'), { AI: { run: async () => ({ response: MODEL_ANSWER }) } });
+    const model = await worker.fetch(new Request('https://g.example/o/r.svg?wait=1'), { INFERENCE: inference(async () => ({ response: MODEL_ANSWER })) });
     expect(model.headers.get('cache-control')).toContain('s-maxage=86400');
     const page = await (await worker.fetch(new Request('https://g.example/o/r'), {})).text();
     expect(page).toMatch(/\.svg\?wait=1&v='\+version/);

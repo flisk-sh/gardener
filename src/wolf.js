@@ -1,10 +1,9 @@
-// Wolf (flisk-wolf: Qwen2.5-Coder 32B on Workers AI, behind inference.flisk.si) turns repo FACTS into the tower's labels.
+// Wolf (a model behind inference.flisk.si) turns repo FACTS into the tower's labels.
 // The model only writes words. It never sees a drawing API, and every number it writes must come from the facts.
 
 export const KINDS = ['tests', 'notes', 'nosign', 'scroll', 'ghost', 'tiny', 'tape', 'rocket', 'bird', 'shark'];
 // A Worker may keep working about 30 s after it answers; a model that needs longer than this is not waited for.
 export const MODEL_TIMEOUT_MS = 24_000;
-export const MODEL = '@cf/qwen/qwen2.5-coder-32b-instruct';
 
 // A drawing only appears when the facts back it. The model proposes, this decides.
 export function supported(kind, facts) {
@@ -130,31 +129,34 @@ export function buildMessages(facts) {
   ];
 }
 
-// Where the words come from: the hosted Flisk model (OpenAI-compatible, needs a key), else the Workers AI binding the same model runs on.
+// Where the words come from: Flisk Inference, always (docs/adr/0001). With WOLF_KEY the hosted flisk-wolf; without it the keyless call,
+// through the bound inference Worker. The keyless call takes the system text apart from the messages and answers in at most 700 tokens.
 export async function askWolf(messages, env = {}, fetchImpl = fetch) {
+  const base = (env.WOLF_URL || 'https://inference.flisk.si').replace(/\/$/, '');
+  const signal = () => AbortSignal.timeout(MODEL_TIMEOUT_MS);
   if (env.WOLF_KEY) {
-    const base = (env.WOLF_URL || 'https://inference.flisk.si').replace(/\/$/, '');
     const r = await fetchImpl(`${base}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${env.WOLF_KEY}` },
       body: JSON.stringify({ model: 'flisk-wolf', messages, max_tokens: 1000, temperature: 0.3 }),
-      signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+      signal: signal(),
     });
     if (!r.ok) return { error: `wolf-http-${r.status}` };
     const j = await r.json();
     const content = j?.choices?.[0]?.message?.content;
     return typeof content === 'string' ? { text: content, via: 'inference.flisk.si' } : { error: 'wolf-empty' };
   }
-  if (env.AI && typeof env.AI.run === 'function') {
-    const res = await Promise.race([
-      env.AI.run(MODEL, { messages, max_tokens: 1000, temperature: 0.3 }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('the model took too long')), MODEL_TIMEOUT_MS)),
-    ]);
-    const out = res?.response;
-    if (out == null) return { error: 'ai-empty' };
-    return { text: typeof out === 'string' ? out : JSON.stringify(out), via: 'workers-ai' };
-  }
-  return { error: 'no-model' };
+  if (!env.INFERENCE) return { error: 'no-model' };
+  const r = await env.INFERENCE.fetch(`${base}/v1/guest/messages`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ system: messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n'), messages: messages.filter((m) => m.role !== 'system'), max_tokens: 700, temperature: 0.3 }),
+    signal: signal(),
+  });
+  if (!r.ok) return { error: `wolf-http-${r.status}` };
+  const j = await r.json();
+  const content = (j?.content || []).map((c) => (c?.type === 'text' ? c.text : '')).join('');
+  return content ? { text: content, via: 'inference.flisk.si' } : { error: 'wolf-empty' };
 }
 
 const clip = (s, max) => {
